@@ -1,0 +1,29 @@
+# EXAMPLE ONLY: not under .github/workflows, so it never runs.
+# Shows a deploy job that gets short-lived AWS credentials through OIDC instead of stored keys.
+name: deploy (example)
+
+on:
+  push:
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    environment: production # add required reviewers to this environment in repo settings
+    permissions:
+      contents: read
+      id-token: write # needed to request the OIDC token; no AWS secrets are stored anywhere
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Pin this action to a full commit SHA before use, like every other action in this repo.
+      - uses: aws-actions/configure-aws-credentials@<FULL_COMMIT_SHA> # vX.Y.Z
+        with:
+          role-to-assume: arn:aws:iam::<ACCOUNT_ID>:role/<ROLE_NAME>
+          aws-region: ap-south-1
+
+      - run: aws s3 cp ./out/ "s3://<BUCKET>/releases/" --recursive
