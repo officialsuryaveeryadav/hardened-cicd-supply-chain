@@ -1,0 +1,8 @@
+# Changes to pipeline definitions, dependency pins and scanner configs need owner review.
+# (Enforced once "Require review from Code Owners" is enabled in the branch ruleset.)
+*                     @officialsuryaveeryadav
+/.github/             @officialsuryaveeryadav
+/.npmrc               @officialsuryaveeryadav
+/package-lock.json    @officialsuryaveeryadav
+/semgrep-rules/       @officialsuryaveeryadav
+/.gitleaks.toml       @officialsuryaveeryadav
