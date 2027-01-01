@@ -13,21 +13,34 @@ A stored cloud key is valid until someone rotates it, works from anywhere, and l
 forks, compromised actions or a stolen laptop. An OIDC token is minted per job, expires in minutes,
 and the cloud only exchanges it for credentials when its claims match a trust policy you wrote.
 
-The claim that matters most is `sub`. For this repo it looks like:
+The claim that matters most is `sub`. This is the actual value from this repo's `oidc-claims` run
+on `main` (see the run's job summary):
 
-| Trigger | `sub` claim |
+```
+repo:officialsuryaveeryadav@297990007/hardened-cicd-supply-chain@1520247112:ref:refs/heads/main
+```
+
+The numbers are the **immutable owner and repository IDs**. A trust policy that matches on them
+keeps working after a rename, and it cannot be satisfied by someone who later registers the same
+owner or repo name (name-squatting / repo "resurrection"). A policy written against the old
+name-only form `repo:<owner>/<repo>:ref:...` **does not match** this token, so always copy the
+format from a real run rather than from older blog posts.
+
+| Trigger | `sub` claim pattern |
 |---|---|
-| Push to main | `repo:<owner>/hardened-cicd-supply-chain:ref:refs/heads/main` |
-| Job using a GitHub environment `production` | `repo:<owner>/hardened-cicd-supply-chain:environment:production` |
-| Pull request | `repo:<owner>/hardened-cicd-supply-chain:pull_request` |
+| Push to main | `repo:<owner>@<owner_id>/<repo>@<repo_id>:ref:refs/heads/main` |
+| Job using a GitHub environment `production` | `repo:<owner>@<owner_id>/<repo>@<repo_id>:environment:production` |
+| Pull request | `repo:<owner>@<owner_id>/<repo>@<repo_id>:pull_request` |
 
 Scoping the trust policy to the `main` ref (or better, a protected `production` environment with
 required reviewers) means a pull request, a fork, or another repository cannot assume the role.
 
 ## Common mistakes these templates avoid
 
-- **Wildcard subjects** such as `repo:<owner>/*` or `repo:<owner>/<repo>:*`, which let any branch
+- **Wildcard subjects** such as `repo:<owner>@<owner_id>/*` or `...:*`, which let any branch
   or PR (and with an org wildcard, any repo) assume the role.
+- **Stale claim format.** Matching on names only (see above) either silently fails or, with
+  wildcards added to "make it work", over-grants.
 - **Missing audience check.** Always pin `aud` (`sts.amazonaws.com` for AWS).
 - **Over-broad role permissions.** The role should do one job, e.g. upload to one bucket prefix.
 
