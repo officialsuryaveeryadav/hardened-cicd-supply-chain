@@ -29,6 +29,8 @@ rules:
               - pattern: execSync($CMD, ...)
               - pattern: $CP.exec($CMD, ...)
               - pattern: $CP.execSync($CMD, ...)
-              - pattern: spawn($CMD, $ARGS, {..., shell: true, ...})
-              - pattern: $CP.spawn($CMD, $ARGS, {..., shell: true, ...})
+              - pattern: |
+                  spawn($CMD, $ARGS, {..., shell: true, ...})
+              - pattern: |
+                  $CP.spawn($CMD, $ARGS, {..., shell: true, ...})
           - focus-metavariable: $CMD
