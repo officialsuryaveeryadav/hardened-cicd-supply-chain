@@ -1,0 +1,8 @@
+node_modules/
+dist/
+*.tgz
+*.sigstore.json
+sbom*.json
+.env
+.env.*
+!.env.example
