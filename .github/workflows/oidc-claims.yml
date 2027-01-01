@@ -26,8 +26,8 @@ jobs:
           set -euo pipefail
           # The full token (header.payload.signature) is a bearer credential, so it is never stored
           # or echoed: only the middle JWT segment (the claims, useless without the signature) is kept.
-          # (Masking with `echo "::add-mask::$token"` is not safe: with step debug logging on, the
-          # runner echoes that command, token included, before the mask takes effect.)
+          # (Echoing the token into the add-mask workflow command is not safe either: with step debug
+          # logging on, the runner prints that command, token included, before the mask applies.)
           payload="$(curl -sSf -H "Authorization: bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" \
             "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=${AUDIENCE}" \
             | jq -r '.value' | cut -d. -f2 | tr '_-' '/+')"
