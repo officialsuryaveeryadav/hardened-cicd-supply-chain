@@ -1,0 +1,13 @@
+title = "gitleaks config"
+
+# Start from gitleaks' built-in ruleset (cloud keys, GitHub tokens, private keys, ...).
+[extend]
+useDefault = true
+
+# Example of an organisation-specific rule: an internal token format that the generic
+# rules would not recognise. (The "demo_tok_" format is made up for this repo.)
+[[rules]]
+id = "demo-internal-api-token"
+description = "Internal API token (demo format)"
+regex = '''\bdemo_tok_[A-Za-z0-9]{32}\b'''
+keywords = ["demo_tok_"]

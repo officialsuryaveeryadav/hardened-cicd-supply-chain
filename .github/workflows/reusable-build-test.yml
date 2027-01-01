@@ -1,0 +1,35 @@
+name: reusable / build and test
+
+on:
+  workflow_call:
+
+permissions: {}
+
+jobs:
+  build-test:
+    name: Build & test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Don't leave the GITHUB_TOKEN in .git/config where later steps could read it.
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
+      # `npm ci` installs exactly what package-lock.json pins (versions + integrity hashes)
+      # and fails if package.json and the lockfile disagree. --ignore-scripts is repeated
+      # here (it is also in .npmrc) so a PR that edits .npmrc cannot turn install scripts back on.
+      - name: Install (lockfile only, no install scripts)
+        run: npm ci --ignore-scripts
+
+      - name: Build and test
+        run: npm test

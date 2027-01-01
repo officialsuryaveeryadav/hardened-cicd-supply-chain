@@ -1,0 +1,54 @@
+name: reusable / dependency scanning (SCA)
+
+on:
+  workflow_call:
+
+permissions: {}
+
+jobs:
+  npm-audit:
+    name: npm audit + registry signatures
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
+      - name: Install (lockfile only, no install scripts)
+        run: npm ci --ignore-scripts
+
+      # Known vulnerabilities (GitHub Advisory Database) in the full dependency tree.
+      - name: Known vulnerabilities
+        run: npm audit --audit-level=high
+
+      # Every installed tarball must carry a valid npm registry signature, and packages that
+      # publish provenance attestations must verify. Catches tampered or re-hosted packages.
+      - name: Registry signatures and provenance
+        run: npm audit signatures
+
+  dependency-review:
+    name: Dependency review (PR diff)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      # Blocks a PR that *adds* a vulnerable dependency or one with a disallowed licence,
+      # before it ever reaches main.
+      - name: Review dependency changes
+        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: moderate
+          comment-summary-in-pr: never
+          allow-licenses: MIT, ISC, Apache-2.0, BSD-2-Clause, BSD-3-Clause, 0BSD, BlueOak-1.0.0, CC0-1.0, Python-2.0

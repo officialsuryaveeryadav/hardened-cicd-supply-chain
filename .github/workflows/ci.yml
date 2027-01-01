@@ -1,0 +1,50 @@
+# Orchestrator for every pull request and every push to main.
+# Each security control lives in its own reusable workflow so other repos can call it,
+# and each caller job grants only the permissions that one control needs.
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Deny everything by default; jobs below opt in to the minimum they need.
+permissions: {}
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build-test:
+    name: Build & test
+    uses: $/.github/workflows/reusable-build-test.yml
+    permissions:
+      contents: read
+
+  sast:
+    name: SAST (Semgrep)
+    uses: $/.github/workflows/reusable-sast.yml
+    permissions:
+      contents: read
+      security-events: write # upload SARIF to code scanning (push to main only)
+
+  secret-scan:
+    name: Secret scan (gitleaks)
+    uses: $/.github/workflows/reusable-secret-scan.yml
+    permissions:
+      contents: read
+
+  sca:
+    name: Dependencies (SCA)
+    uses: $/.github/workflows/reusable-sca.yml
+    permissions:
+      contents: read
+
+  workflow-lint:
+    name: Workflow security lint
+    uses: $/.github/workflows/reusable-workflow-lint.yml
+    permissions:
+      contents: read
+      security-events: write # upload zizmor SARIF (push to main only)

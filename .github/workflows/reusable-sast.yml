@@ -1,0 +1,49 @@
+name: reusable / SAST (Semgrep)
+
+on:
+  workflow_call:
+
+permissions: {}
+
+env:
+  # Semgrep runs from its official image, pinned by digest so the scanner itself can't change under us.
+  SEMGREP_IMAGE: semgrep/semgrep:1.190.0@sha256:7addb2e70ff1a67e571b3b5ace219c6148b3cb0ba533008a6e1cf5d6ef164402
+
+jobs:
+  semgrep:
+    name: Semgrep
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The custom rules ship with annotated test cases (`ruleid:` / `ok:` comments).
+      # If a rule stops catching its vulnerable example, or starts flagging a safe one, CI fails.
+      - name: Test the custom rules
+        run: docker run --rm -v "${PWD}:/src" -w /src "${SEMGREP_IMAGE}" semgrep --test --metrics=off semgrep-rules/
+
+      - name: Scan the repository
+        run: >-
+          docker run --rm -v "${PWD}:/src" -w /src "${SEMGREP_IMAGE}"
+          semgrep scan --metrics=off --error
+          --config semgrep-rules/
+          --config p/javascript
+          --config p/typescript
+          --config p/github-actions
+          --sarif-output=semgrep.sarif
+          --text
+
+      # Pull requests are gated by the failing step above. Results are only uploaded from main,
+      # because Dependabot and fork PRs get a read-only token that cannot write code-scanning alerts.
+      - name: Upload SARIF to code scanning
+        if: always() && github.event_name == 'push' && hashFiles('semgrep.sarif') != ''
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          sarif_file: semgrep.sarif
+          category: semgrep

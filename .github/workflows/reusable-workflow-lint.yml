@@ -1,0 +1,60 @@
+name: reusable / workflow security lint
+
+on:
+  workflow_call:
+
+permissions: {}
+
+env:
+  ACTIONLINT_VERSION: 1.7.12
+  # From actionlint_1.7.12_checksums.txt on the release page.
+  ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+
+jobs:
+  actionlint:
+    name: actionlint (syntax, expressions, shellcheck)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install actionlint (checksum-verified)
+        run: |
+          set -euo pipefail
+          cd "${RUNNER_TEMP}"
+          curl -sSfL -o actionlint.tar.gz \
+            "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          echo "${ACTIONLINT_SHA256}  actionlint.tar.gz" | sha256sum --check --strict
+          tar -xzf actionlint.tar.gz actionlint
+
+      - name: Lint workflows
+        run: '"${RUNNER_TEMP}/actionlint" -color'
+
+  zizmor:
+    name: zizmor (Actions security audit)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # zizmor finds template injection, unpinned actions, over-broad permissions, credential
+      # persistence, cache poisoning in release workflows, dangerous triggers and more.
+      # On PRs it fails the job with inline annotations; on main it feeds the Security tab.
+      - name: Audit workflows and Dependabot config
+        uses: zizmorcore/zizmor-action@1e39f8d373aa54ec2f761ee0c382a90848d21b38 # v0.10.0
+        with:
+          version: 1.34.0 # pin the scanner too; the action defaults to "latest"
+          persona: regular
+          advanced-security: ${{ github.event_name == 'push' }}
+          annotations: ${{ github.event_name != 'push' }}
