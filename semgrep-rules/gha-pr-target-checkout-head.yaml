@@ -46,5 +46,6 @@ rules:
           regex: ^actions/checkout@
       - metavariable-regex:
           metavariable: $REF
-          regex: github\.(event\.pull_request\.head\.(sha|ref)|head_ref)|refs/pull/
+          # metavariable-regex is anchored at the start of the value, hence the leading .*
+          regex: .*(github\.(event\.pull_request\.head\.(sha|ref)|head_ref)|refs/pull/)
       - focus-metavariable: $REF
