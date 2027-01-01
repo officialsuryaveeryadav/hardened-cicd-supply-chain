@@ -1,0 +1,21 @@
+on: pull_request
+
+jobs:
+  greet:
+    runs-on: ubuntu-latest
+    steps:
+      # ruleid: gha-untrusted-input-in-run
+      - run: echo "Title is ${{ github.event.pull_request.title }}"
+
+      # ruleid: gha-untrusted-input-in-run
+      - run: |
+          git checkout "${{ github.head_ref }}"
+          make build
+
+      # ok: gha-untrusted-input-in-run
+      - run: echo "Title is $PR_TITLE"
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+
+      # ok: gha-untrusted-input-in-run
+      - run: echo "Run number ${{ github.run_number }}"

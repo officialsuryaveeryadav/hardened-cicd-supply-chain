@@ -1,0 +1,12 @@
+# Replaces Semgrep's default ignore list, so the usual entries are repeated here.
+node_modules/
+dist/
+out/
+*.min.js
+
+# Intentionally vulnerable test fixtures for the custom rules. They are exercised by
+# `semgrep --test semgrep-rules/` instead, which fails if a rule misses them.
+semgrep-rules/
+
+# Non-running OIDC templates with <PLACEHOLDER> values (e.g. an action ref still to be pinned).
+docs/oidc/

@@ -1,0 +1,23 @@
+rules:
+  - id: gha-unpinned-action
+    languages: [yaml]
+    severity: ERROR
+    message: >-
+      '$USES' is referenced by a mutable tag or branch. Whoever controls that repository (or steals
+      its maintainer's token) can move the tag and run new code in this pipeline with its secrets,
+      as happened with tj-actions/changed-files in March 2025. Pin to a full 40-character commit SHA
+      and keep the version in a trailing comment so Dependabot can update it.
+    metadata:
+      category: security
+      cwe: "CWE-829: Inclusion of Functionality from Untrusted Control Sphere"
+      references:
+        - https://docs.github.com/en/actions/security-for-github-actions/security-guides/security-hardening-for-github-actions#using-third-party-actions
+    patterns:
+      - pattern-inside: |
+          jobs: ...
+      - pattern: |
+          uses: $USES
+      - metavariable-regex:
+          metavariable: $USES
+          # Local actions/workflows (./...) and docker images pinned by digest are fine.
+          regex: ^(?!\./)(?!docker://.*@sha256:[0-9a-f]{64}$)[^@\s]+@(?![0-9a-f]{40}$)\S+$

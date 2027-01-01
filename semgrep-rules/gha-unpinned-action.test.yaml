@@ -1,0 +1,31 @@
+on: push
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      # ruleid: gha-unpinned-action
+      - uses: actions/checkout@v4
+
+      # ruleid: gha-unpinned-action
+      - uses: some-org/some-action@main
+
+      # ruleid: gha-unpinned-action
+      - uses: docker://alpine:3.20
+
+      # ok: gha-unpinned-action
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # ok: gha-unpinned-action
+      - uses: ./.github/actions/local-action
+
+      # ok: gha-unpinned-action
+      - uses: docker://alpine@sha256:0000000000000000000000000000000000000000000000000000000000000000
+
+  reuse:
+    # ruleid: gha-unpinned-action
+    uses: some-org/shared-workflows/.github/workflows/build.yml@v1
+
+  reuse-local:
+    # ok: gha-unpinned-action
+    uses: ./.github/workflows/reusable-sast.yml

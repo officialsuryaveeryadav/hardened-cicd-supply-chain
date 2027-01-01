@@ -1,0 +1,42 @@
+rules:
+  - id: gha-pr-target-checkout-head
+    languages: [yaml]
+    severity: ERROR
+    message: >-
+      This workflow runs on `pull_request_target` (base-repo token and secrets) but checks out the
+      pull request's own code ('$REF'). Any build, install or test step that follows executes
+      attacker-controlled code with those privileges: a "pwn request" / poisoned pipeline execution.
+      Use `pull_request` for untrusted code, or split into an unprivileged build and a privileged
+      follow-up that only consumes artifacts.
+    metadata:
+      category: security
+      cwe: "CWE-829: Inclusion of Functionality from Untrusted Control Sphere"
+      references:
+        - https://securitylab.github.com/resources/github-actions-preventing-pwn-requests/
+    patterns:
+      - pattern-either:
+          - pattern-inside: |
+              on: pull_request_target
+              ...
+          - pattern-inside: |
+              on: [..., pull_request_target, ...]
+              ...
+          - pattern-inside: |
+              on:
+                ...
+                pull_request_target: ...
+                ...
+              ...
+      - pattern-inside: |
+          uses: $ACTION
+          with:
+            ...
+            ref: $REF
+            ...
+      - metavariable-regex:
+          metavariable: $ACTION
+          regex: ^actions/checkout@
+      - metavariable-regex:
+          metavariable: $REF
+          regex: github\.(event\.pull_request\.head\.(sha|ref)|head_ref)|refs/pull/
+      - focus-metavariable: $REF

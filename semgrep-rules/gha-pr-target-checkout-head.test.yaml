@@ -1,0 +1,22 @@
+on:
+  pull_request_target:
+    types: [opened, synchronize]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # ruleid: gha-pr-target-checkout-head
+          ref: ${{ github.event.pull_request.head.sha }}
+      - run: npm install && npm test
+
+  label:
+    runs-on: ubuntu-latest
+    steps:
+      # Checking out the base branch is fine: it is trusted code.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # ok: gha-pr-target-checkout-head
+          ref: ${{ github.event.pull_request.base.sha }}
