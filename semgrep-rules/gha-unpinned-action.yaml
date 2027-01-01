@@ -19,5 +19,6 @@ rules:
           uses: $USES
       - metavariable-regex:
           metavariable: $USES
-          # Local actions/workflows (./...) and docker images pinned by digest are fine.
-          regex: ^(?!\./)(?!docker://.*@sha256:[0-9a-f]{64}$)[^@\s]+@(?![0-9a-f]{40}$)\S+$
+          # Flags owner/repo[/path]@<not a full SHA>, and docker:// images not pinned by digest.
+          # Local actions/workflows (./... or $/...) have no @ref and are never matched.
+          regex: ^(?:(?!\./)(?!docker://)[^@\s]+@(?![0-9a-f]{40}$)\S+|docker://(?!\S*@sha256:[0-9a-f]{64}$)\S+)$
